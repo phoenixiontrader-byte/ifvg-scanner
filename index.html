@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IFVG London Scanner v3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap');
+:root{
+  --bg:#0d0f12;--bg2:#13161b;--bg3:#1a1e26;
+  --border:#232830;--border2:#2e3540;
+  --text:#e8eaf0;--muted:#6b7280;--dim:#3d4450;
+  --green:#22c55e;--gdim:#14532d;--gbg:#0f2018;
+  --red:#ef4444;--rdim:#7f1d1d;--rbg:#1f0e0e;
+  --blue:#60a5fa;--bbg:#0e1929;
+  --amber:#f59e0b;--abg:#1c1508;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;padding:20px;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.logo{font-family:var(--mono);font-size:16px;font-weight:600;}
+.logo small{font-size:11px;color:var(--muted);font-weight:400;margin-left:8px;}
+.pill{font-family:var(--mono);font-size:11px;padding:4px 11px;border-radius:99px;border:1px solid var(--border2);color:var(--muted);background:var(--bg2);}
+.pill.london{border-color:var(--gdim);color:var(--green);background:var(--gbg);}
+.pill.asia{border-color:#1e3a5f;color:var(--blue);background:var(--bbg);}
+
+.sbar{font-family:var(--mono);font-size:11px;color:var(--dim);display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;}
+.sbar b{color:var(--muted);}
+.ok{color:var(--green) !important;}
+.err{color:var(--red) !important;}
+.warn{color:var(--amber) !important;}
+
+.notice{border-radius:8px;padding:11px 15px;margin-bottom:14px;font-family:var(--mono);font-size:11px;line-height:1.8;display:none;}
+.notice.red{background:var(--rbg);border:1px solid var(--rdim);color:#f87171;}
+.notice.blue{background:var(--bbg);border:1px solid #1e3a5f;color:var(--blue);}
+
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.btn{font-family:var(--mono);font-size:11px;padding:6px 13px;border-radius:7px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);cursor:pointer;transition:background .15s;}
+.btn:hover{background:var(--border2);}
+.btn.red{border-color:var(--rdim);color:var(--red);background:var(--rbg);}
+.btn.grn{border-color:var(--gdim);color:var(--green);background:var(--gbg);}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-bottom:14px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;position:relative;overflow:hidden;transition:border-color .3s,background .3s;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:transparent;transition:background .3s;}
+.card.c-shi::before{background:var(--blue);}
+.card.c-slo::before{background:var(--amber);}
+.card.c-bull{border-color:var(--gdim);background:var(--gbg);}
+.card.c-bull::before{background:var(--green);}
+.card.c-bear{border-color:var(--rdim);background:var(--rbg);}
+.card.c-bear::before{background:var(--red);}
+@keyframes glow {0%,100%{box-shadow:none}50%{box-shadow:0 0 0 4px rgba(34,197,94,.2)}}
+@keyframes glowr{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 4px rgba(239,68,68,.2)}}
+.card.c-bull{animation:glow  1.3s ease-in-out 6;}
+.card.c-bear{animation:glowr 1.3s ease-in-out 6;}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.pname{font-family:var(--mono);font-size:13px;font-weight:600;}
+.cprice{font-family:var(--mono);font-size:11px;color:var(--muted);}
+.lvls{margin-bottom:8px;}
+.lr{display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;}
+.ll{color:var(--dim);font-family:var(--mono);}
+.lv{font-family:var(--mono);font-weight:500;}
+.lv.g{color:var(--green);}
+.lv.r{color:var(--red);}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:var(--mono);}
+.tw{background:var(--bg3);color:var(--dim);}
+.tsh{background:var(--bbg);color:var(--blue);border:1px solid #1e3a5f;}
+.tsl{background:var(--abg);color:var(--amber);border:1px solid #3d2a05;}
+.tib{background:var(--gbg);color:var(--green);border:1px solid var(--gdim);font-weight:600;}
+.tir{background:var(--rbg);color:var(--red);border:1px solid var(--rdim);font-weight:600;}
+.zinfo{margin-top:4px;font-size:10px;font-family:var(--mono);color:var(--muted);}
+
+.apanel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:14px;}
+.ahead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.atitle{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.abadge{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:99px;background:var(--gbg);color:var(--green);border:1px solid var(--gdim);}
+.aitem{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.aitem:last-child{border-bottom:none;}
+.atime{font-family:var(--mono);font-size:10px;color:var(--dim);min-width:40px;padding-top:2px;}
+.apair{font-family:var(--mono);font-size:12px;font-weight:600;min-width:58px;}
+.apair.bull{color:var(--green);}
+.apair.bear{color:var(--red);}
+.abody{color:var(--muted);font-size:11px;line-height:1.6;}
+.abody b{color:var(--text);font-weight:500;}
+.noalert{color:var(--dim);font-family:var(--mono);font-size:11px;}
+
+.dbpanel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.dbhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;cursor:pointer;user-select:none;}
+.dbtitle{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.dblog{font-family:var(--mono);font-size:10px;color:var(--muted);max-height:200px;overflow-y:auto;line-height:1.75;display:none;}
+.dblog .ts{color:var(--dim);}
+.dbi{color:var(--blue);}
+.dbo{color:var(--green);}
+.dbw{color:var(--amber);}
+.dbe{color:var(--red);}
+
+.ldot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);animation:bl 1.4s infinite;margin-right:5px;vertical-align:middle;}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.15}}
+.footer{margin-top:12px;font-family:var(--mono);font-size:10px;color:var(--dim);line-height:2.1;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <span class="logo">IFVG_SCANNER <small>v3 · 5min · UTC-4 · First IFVG only</small></span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="ldot" id="ldot"></span>
+    <span class="pill" id="spill">Starting...</span>
+  </div>
+</div>
+
+<div class="sbar">
+  <span>Asia (UTC-4): <b>8PM–11PM</b></span>
+  <span>London (UTC-4): <b>11PM–8AM</b></span>
+  <span>Scan: <b>every 5min</b></span>
+  <span>Last: <b id="slast">—</b></span>
+  <span>Next: <b id="snext">5:00</b></span>
+  <span>API calls: <b id="sapi">0</b></span>
+  <span>Connection: <b id="sconn">connecting...</b></span>
+</div>
+
+<!-- shown if proxy also fails -->
+<div class="notice red" id="errbanner">
+  <b>⚠ Cannot reach TwelveData API.</b><br>
+  The free proxy is down or your internet blocked it. Two easy fixes:<br>
+  1. Upload this HTML file to <a href="https://tiiny.host" target="_blank" style="color:#fca5a5;">tiiny.host</a> (free, 30 seconds) — works permanently.<br>
+  2. Or open Chrome with: <span style="color:#fca5a5;">chrome.exe --disable-web-security --user-data-dir="C:\tmp\cd"</span>
+</div>
+
+<!-- shown while working normally -->
+<div class="notice blue" id="proxybanner">
+  Using corsproxy.io to fetch live data — this works from your local file. Keep this tab open during your session.
+</div>
+
+<div class="btns">
+  <button class="btn" id="pbtn" onclick="togglePause()">⏸ Pause</button>
+  <button class="btn red" onclick="resetSession()">↺ Reset Session</button>
+  <button class="btn grn" onclick="forceScan()">▶ Scan Now</button>
+</div>
+
+<div class="grid" id="pgrid"></div>
+
+<div class="apanel">
+  <div class="ahead">
+    <span class="atitle">// alert log</span>
+    <span class="abadge" id="abadge">0 alerts</span>
+  </div>
+  <div id="alist"><div class="noalert">Waiting for IFVG formations...</div></div>
+</div>
+
+<div class="dbpanel">
+  <div class="dbhead" onclick="toggleDebug()">
+    <span class="dbtitle">// debug log &nbsp;<span id="dbarrow">▼</span></span>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--dim);">click to expand</span>
+  </div>
+  <div id="dblog" class="dblog"></div>
+</div>
+
+<div class="footer">
+  IFVG: C1.high &lt; C3.low → Bullish &nbsp;|&nbsp; C1.low &gt; C3.high → Bearish &nbsp;|&nbsp;
+  First IFVG per pair per session only &nbsp;|&nbsp; Asia sweep required before alert &nbsp;|&nbsp; 1:2 RR
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────
+const API_KEY = 'dc430135c7354e77a3a7efa5d0e17111';
+const PAIRS   = ['GBP/USD','EUR/USD','EUR/JPY','GBP/JPY','AUD/USD','NZD/USD','AUD/JPY','NZD/JPY'];
+const LABELS  = ['GBPUSD','EURUSD','EURJPY','GBPJPY','AUDUSD','NZDUSD','AUDJPY','NZDJPY'];
+const JPY     = new Set(['EUR/JPY','GBP/JPY','AUD/JPY','NZD/JPY']);
+
+// UTC session boundaries (TwelveData forex timestamps are UTC)
+// Asia UTC-4 8PM–11PM  = UTC 00:00–03:00
+// London UTC-4 11PM–8AM = UTC 03:00–12:00
+const ASIA_S   = 0;
+const ASIA_E   = 3;
+const LONDON_S = 3;
+const LONDON_E = 12;
+
+// CORS proxy — works from local file, no setup needed
+const PROXY = 'https://corsproxy.io/?url=';
+
+// ── STATE ───────────────────────────────────────────────────────────
+let paused      = false;
+let scanTimer   = null;
+let countTimer  = null;
+let nextAt      = null;
+let apiCount    = 0;
+let alerts      = [];
+let dbLines     = [];
+let dbOpen      = false;
+let pairState   = {};
+let proxyOk     = null; // null=unknown, true=working, false=failed
+
+// ── TIME ────────────────────────────────────────────────────────────
+function utcH() {
+  const n = new Date();
+  return n.getUTCHours() + n.getUTCMinutes() / 60;
+}
+function isAsia()   { const h = utcH(); return h >= ASIA_S   && h < ASIA_E; }
+function isLondon() { const h = utcH(); return h >= LONDON_S && h < LONDON_E; }
+
+function fmtNow() {
+  // display time in UTC-4
+  const d = new Date();
+  const u = new Date(d.getTime() + (-4) * 3600000);
+  return u.getUTCHours().toString().padStart(2,'0') + ':' + u.getUTCMinutes().toString().padStart(2,'0');
+}
+
+function candleUTCHour(dtStr) {
+  // TwelveData format: "2024-01-15 14:30:00" — this is UTC for forex
+  const parts = dtStr.split(' ')[1].split(':');
+  return parseInt(parts[0]) + parseInt(parts[1]) / 60;
+}
+
+// ── INIT ────────────────────────────────────────────────────────────
+function initState() {
+  pairState = {};
+  PAIRS.forEach((p, i) => {
+    pairState[p] = {
+      label:     LABELS[i],
+      dec:       JPY.has(p) ? 3 : 5,
+      price:     null,
+      asiaHigh:  null,
+      asiaLow:   null,
+      swept:     null,   // 'high' | 'low' | null
+      alerted:   false,  // true after first IFVG alert fired
+      ifvgType:  null,
+      ifvgZone:  null,
+    };
+  });
+}
+
+// ── GRID ────────────────────────────────────────────────────────────
+function buildGrid() {
+  const g = document.getElementById('pgrid');
+  g.innerHTML = '';
+  PAIRS.forEach(p => {
+    const d = pairState[p];
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.id = 'card-' + d.label;
+    el.innerHTML = `
+      <div class="ch">
+        <span class="pname">${d.label}</span>
+        <span class="cprice" id="pr-${d.label}">—</span>
+      </div>
+      <div class="lvls">
+        <div class="lr"><span class="ll">Asia High</span><span class="lv g" id="ah-${d.label}">—</span></div>
+        <div class="lr"><span class="ll">Asia Low</span> <span class="lv r" id="al-${d.label}">—</span></div>
+        <div class="lr"><span class="ll">A/L candles</span><span class="lv" id="cn-${d.label}" style="color:var(--dim)">—/—</span></div>
+      </div>
+      <div id="st-${d.label}"><span class="tag tw">Waiting...</span></div>`;
+    g.appendChild(el);
+  });
+}
+
+function updateCard(p) {
+  const d = pairState[p];
+  const card = document.getElementById('card-' + d.label);
+  if (!card) return;
+  const prEl = document.getElementById('pr-' + d.label);
+  const ahEl = document.getElementById('ah-' + d.label);
+  const alEl = document.getElementById('al-' + d.label);
+  const stEl = document.getElementById('st-' + d.label);
+
+  if (prEl && d.price  != null) prEl.textContent = d.price.toFixed(d.dec);
+  if (ahEl && d.asiaHigh != null) ahEl.textContent = d.asiaHigh.toFixed(d.dec);
+  if (alEl && d.asiaLow  != null) alEl.textContent = d.asiaLow.toFixed(d.dec);
+
+  card.className = 'card';
+  if      (d.ifvgType === 'bull') card.classList.add('c-bull');
+  else if (d.ifvgType === 'bear') card.classList.add('c-bear');
+  else if (d.swept === 'high')    card.classList.add('c-shi');
+  else if (d.swept === 'low')     card.classList.add('c-slo');
+
+  if (!stEl) return;
+  let html = '';
+  if (d.ifvgType === 'bull') {
+    html = `<span class="tag tib">↑ Bullish IFVG</span>`;
+    if (d.ifvgZone) html += `<div class="zinfo">Zone: ${d.ifvgZone.lo.toFixed(d.dec)} – ${d.ifvgZone.hi.toFixed(d.dec)}</div>`;
+    html += `<div class="zinfo" style="color:var(--dim)">${d.swept==='high'?'Asia High':'Asia Low'} swept</div>`;
+  } else if (d.ifvgType === 'bear') {
+    html = `<span class="tag tir">↓ Bearish IFVG</span>`;
+    if (d.ifvgZone) html += `<div class="zinfo">Zone: ${d.ifvgZone.lo.toFixed(d.dec)} – ${d.ifvgZone.hi.toFixed(d.dec)}</div>`;
+    html += `<div class="zinfo" style="color:var(--dim)">${d.swept==='high'?'Asia High':'Asia Low'} swept</div>`;
+  } else if (d.swept === 'high') {
+    html = `<span class="tag tsh">Asia High swept · watching for IFVG</span>`;
+  } else if (d.swept === 'low') {
+    html = `<span class="tag tsl">Asia Low swept · watching for IFVG</span>`;
+  } else if (isAsia()) {
+    html = `<span class="tag" style="background:var(--bbg);color:var(--blue);border:1px solid #1e3a5f;">Marking Asia H/L</span>`;
+  } else if (isLondon()) {
+    html = `<span class="tag tw">London · awaiting sweep</span>`;
+  } else {
+    html = `<span class="tag tw">Outside session</span>`;
+  }
+  stEl.innerHTML = html;
+}
+
+// ── IFVG DETECTION ──────────────────────────────────────────────────
+// Returns first (earliest) IFVG found in candle array (oldest→newest)
+// Bullish: C1.high < C3.low  → gap between them
+// Bearish: C1.low  > C3.high → gap between them
+function detectFirstIFVG(candles) {
+  for (let i = 2; i < candles.length; i++) {
+    const c1 = candles[i - 2];
+    const c3 = candles[i];
+    if (c1.high < c3.low)  return { type:'bull', lo:c1.high, hi:c3.low };
+    if (c1.low  > c3.high) return { type:'bear', lo:c3.high, hi:c1.low };
+  }
+  return null;
+}
+
+// ── FETCH via CORS PROXY ─────────────────────────────────────────────
+async function fetchCandles(pair) {
+  const tdUrl = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=5min&outputsize=60&apikey=${API_KEY}`;
+  const url   = PROXY + encodeURIComponent(tdUrl);
+
+  try {
+    const res  = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    const json = await res.json();
+    apiCount++;
+    document.getElementById('sapi').textContent = apiCount;
+
+    if (json.status === 'error' || !json.values) {
+      dbLog('e', `${pair}: API error — ${json.message || 'no values'}`);
+      setConn('API error', 'err');
+      return null;
+    }
+
+    // Success
+    if (!proxyOk) {
+      proxyOk = true;
+      document.getElementById('proxybanner').style.display = 'block';
+      document.getElementById('errbanner').style.display   = 'none';
+      setConn('connected ✓', 'ok');
+    }
+
+    return json.values.map(v => ({
+      dt:    v.datetime,
+      open:  parseFloat(v.open),
+      high:  parseFloat(v.high),
+      low:   parseFloat(v.low),
+      close: parseFloat(v.close),
+    })).reverse(); // oldest first
+
+  } catch (e) {
+    dbLog('e', `${pair}: fetch failed — ${e.message}`);
+    if (proxyOk !== true) {
+      proxyOk = false;
+      document.getElementById('errbanner').style.display   = 'block';
+      document.getElementById('proxybanner').style.display = 'none';
+      setConn('CORS / network error', 'err');
+    }
+    return null;
+  }
+}
+
+function setConn(msg, cls) {
+  const el = document.getElementById('sconn');
+  el.textContent = msg;
+  el.className = cls;
+}
+
+// ── SESSION BADGE ────────────────────────────────────────────────────
+function updateBadge() {
+  const pill = document.getElementById('spill');
+  const dot  = document.getElementById('ldot');
+  if (isLondon()) {
+    pill.className = 'pill london'; pill.textContent = 'London session active';
+    dot.style.background = 'var(--green)';
+  } else if (isAsia()) {
+    pill.className = 'pill asia'; pill.textContent = 'Asia — marking H/L';
+    dot.style.background = 'var(--blue)';
+  } else {
+    pill.className = 'pill'; pill.textContent = 'Outside session';
+    dot.style.background = 'var(--dim)';
+  }
+}
+
+// ── ALERTS ───────────────────────────────────────────────────────────
+function addAlert(p, type, msg, zone) {
+  const d = pairState[p];
+  alerts.unshift({ time: fmtNow(), label: d.label, type, msg, zone });
+  renderAlerts();
+  playBeep();
+  if (Notification.permission === 'granted') {
+    new Notification('IFVG: ' + d.label, {
+      body: msg + (zone ? ' | ' + zone : ''),
+    });
+  }
+}
+
+function renderAlerts() {
+  const el = document.getElementById('alist');
+  document.getElementById('abadge').textContent = alerts.length + ' alert' + (alerts.length !== 1 ? 's' : '');
+  if (!alerts.length) { el.innerHTML = '<div class="noalert">Waiting for IFVG formations...</div>'; return; }
+  el.innerHTML = alerts.slice(0, 40).map(a => `
+    <div class="aitem">
+      <span class="atime">${a.time}</span>
+      <span class="apair ${a.type}">${a.label}</span>
+      <span class="abody">${a.msg}${a.zone ? ' &nbsp;<b>' + a.zone + '</b>' : ''}</span>
+    </div>`).join('');
+}
+
+// ── SOUND ────────────────────────────────────────────────────────────
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523, 659, 784].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine'; o.frequency.value = f;
+      const t = ctx.currentTime + i * 0.14;
+      g.gain.setValueAtTime(0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.start(t); o.stop(t + 0.28);
+    });
+  } catch(e) {}
+}
+
+// ── DEBUG ────────────────────────────────────────────────────────────
+function dbLog(level, msg) {
+  dbLines.unshift({ t: fmtNow(), level, msg });
+  if (dbLines.length > 120) dbLines.pop();
+  if (dbOpen) renderDebug();
+}
+function renderDebug() {
+  const classMap = { i:'dbi', o:'dbo', w:'dbw', e:'dbe' };
+  document.getElementById('dblog').innerHTML = dbLines.map(l =>
+    `<div><span class="ts">[${l.t}]</span> <span class="${classMap[l.level] || ''}">${l.msg}</span></div>`
+  ).join('');
+}
+function toggleDebug() {
+  dbOpen = !dbOpen;
+  const el = document.getElementById('dblog');
+  el.style.display = dbOpen ? 'block' : 'none';
+  document.getElementById('dbarrow').textContent = dbOpen ? '▲' : '▼';
+  if (dbOpen) renderDebug();
+}
+
+// ── MAIN SCAN ────────────────────────────────────────────────────────
+async function scan() {
+  if (paused) return;
+  updateBadge();
+
+  const nowU = new Date();
+  dbLog('i', `Scan start — UTC ${nowU.getUTCHours()}:${nowU.getUTCMinutes().toString().padStart(2,'0')} | Asia:${isAsia()} London:${isLondon()}`);
+
+  for (const p of PAIRS) {
+    const d = pairState[p];
+
+    // Skip if already alerted this session
+    if (d.alerted) {
+      dbLog('i', `${d.label}: already alerted this session, skipping IFVG check`);
+      await sleep(100);
+      continue;
+    }
+
+    const candles = await fetchCandles(p);
+    if (!candles || candles.length === 0) {
+      dbLog('w', `${d.label}: no candles returned`);
+      await sleep(500);
+      continue;
+    }
+
+    d.price = candles[candles.length - 1].close;
+
+    // Split candles into Asia and London buckets by UTC hour
+    const asiaC   = candles.filter(c => { const h = candleUTCHour(c.dt); return h >= ASIA_S   && h < ASIA_E; });
+    const londonC = candles.filter(c => { const h = candleUTCHour(c.dt); return h >= LONDON_S && h < LONDON_E; });
+
+    // Show candle counts on card
+    const cnEl = document.getElementById('cn-' + d.label);
+    if (cnEl) cnEl.textContent = asiaC.length + '/' + londonC.length;
+
+    dbLog('i', `${d.label}: total=${candles.length} asia=${asiaC.length} london=${londonC.length} price=${d.price.toFixed(d.dec)}`);
+
+    // Mark Asia H/L from Asia candles
+    if (asiaC.length > 0) {
+      d.asiaHigh = Math.max(...asiaC.map(c => c.high));
+      d.asiaLow  = Math.min(...asiaC.map(c => c.low));
+      dbLog('o', `${d.label}: Asia H=${d.asiaHigh.toFixed(d.dec)} L=${d.asiaLow.toFixed(d.dec)}`);
+    } else {
+      dbLog('w', `${d.label}: no Asia candles in window — H/L not set`);
+    }
+
+    // London logic — only run when in London session and Asia H/L is known
+    if (isLondon() && d.asiaHigh != null && d.asiaLow != null) {
+
+      // Step 1: Detect sweep (look through all London candles chronologically)
+      if (!d.swept) {
+        for (const c of londonC) {
+          if (c.high > d.asiaHigh) {
+            d.swept = 'high';
+            dbLog('o', `${d.label}: SWEEP — Asia High ${d.asiaHigh.toFixed(d.dec)} broken at ${c.high.toFixed(d.dec)}`);
+            break;
+          }
+          if (c.low < d.asiaLow) {
+            d.swept = 'low';
+            dbLog('o', `${d.label}: SWEEP — Asia Low ${d.asiaLow.toFixed(d.dec)} broken at ${c.low.toFixed(d.dec)}`);
+            break;
+          }
+        }
+        if (!d.swept) {
+          dbLog('i', `${d.label}: no sweep yet (need price > ${d.asiaHigh.toFixed(d.dec)} or < ${d.asiaLow.toFixed(d.dec)})`);
+        }
+      }
+
+      // Step 2: After sweep, scan London candles for first IFVG
+      if (d.swept && londonC.length >= 3) {
+        const ifvg = detectFirstIFVG(londonC);
+        if (ifvg) {
+          d.alerted  = true;
+          d.ifvgType = ifvg.type;
+          d.ifvgZone = { lo: ifvg.lo, hi: ifvg.hi };
+
+          const dir      = ifvg.type === 'bull' ? '↑ Bullish' : '↓ Bearish';
+          const sweepTxt = d.swept === 'high' ? 'Asia High swept' : 'Asia Low swept';
+          const zoneStr  = ifvg.lo.toFixed(d.dec) + ' – ' + ifvg.hi.toFixed(d.dec);
+
+          dbLog('o', `${d.label}: IFVG ALERT — ${dir} | ${sweepTxt} | zone ${zoneStr}`);
+          addAlert(p, ifvg.type, `${dir} IFVG · ${sweepTxt}`, zoneStr);
+        } else {
+          dbLog('i', `${d.label}: swept but no IFVG yet (${londonC.length} London candles checked)`);
+        }
+      } else if (d.swept && londonC.length < 3) {
+        dbLog('w', `${d.label}: swept but only ${londonC.length} London candle(s) — need ≥3 for IFVG`);
+      }
+
+    } else if (!isLondon()) {
+      dbLog('i', `${d.label}: not London — skipping`);
+    } else if (d.asiaHigh == null) {
+      dbLog('w', `${d.label}: Asia H/L not set yet`);
+    }
+
+    updateCard(p);
+    await sleep(450); // space out API calls — 8 pairs × 450ms = ~3.6s total per scan
+  }
+
+  document.getElementById('slast').textContent = fmtNow();
+  dbLog('i', 'Scan complete ──────────────');
+}
+
+// ── COUNTDOWN ────────────────────────────────────────────────────────
+function startCountdown() {
+  if (countTimer) clearInterval(countTimer);
+  nextAt = Date.now() + 5 * 60 * 1000;
+  countTimer = setInterval(() => {
+    if (paused) return;
+    const rem = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
+    const m = Math.floor(rem / 60);
+    const s = (rem % 60).toString().padStart(2, '0');
+    const el = document.getElementById('snext');
+    if (el) el.textContent = m + ':' + s;
+    if (rem === 0) nextAt = Date.now() + 5 * 60 * 1000;
+  }, 1000);
+}
+
+// ── CONTROLS ─────────────────────────────────────────────────────────
+function togglePause() {
+  paused = !paused;
+  document.getElementById('pbtn').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+
+function forceScan() {
+  nextAt = Date.now() + 5 * 60 * 1000;
+  scan();
+}
+
+function resetSession() {
+  clearInterval(scanTimer);
+  clearInterval(countTimer);
+  alerts   = [];
+  dbLines  = [];
+  proxyOk  = null;
+  apiCount = 0;
+  initState();
+  buildGrid();
+  renderAlerts();
+  document.getElementById('sapi').textContent  = '0';
+  document.getElementById('slast').textContent = '—';
+  document.getElementById('snext').textContent = '5:00';
+  document.getElementById('errbanner').style.display   = 'none';
+  document.getElementById('proxybanner').style.display = 'none';
+  boot();
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── BOOT ─────────────────────────────────────────────────────────────
+function boot() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+  updateBadge();
+  scan();
+  if (scanTimer) clearInterval(scanTimer);
+  scanTimer = setInterval(scan, 5 * 60 * 1000);
+  startCountdown();
+}
+
+initState();
+buildGrid();
+boot();
+</script>
+</body>
+</html>
